@@ -121,4 +121,3 @@ curl -X POST http://127.0.0.1:8000/api/tableros -H "Authorization: Bearer $TOKEN
 - [x] Las consultas a IA están documentadas en `docs/decisiones.md`.
 - [x] La interfaz (`templates/`) proviene de un proyecto previo del equipo y está declarada en `docs/decisiones.md`.
 - [x] No hay secretos ni datos personales en el repositorio.
-
