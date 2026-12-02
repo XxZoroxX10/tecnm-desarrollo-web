@@ -1,68 +1,66 @@
-# Proyecto Integrador · [Nombre del proyecto]
+# Proyecto Integrador · Sistema de Reporte Ciudadano
 
-**Curso:** Desarrollo de Aplicaciones Web (DAB-2201)  
-**Equipo:** [Nombre 1] y [Nombre 2]  
-**Dominio elegido:** [Tablero → Tarea | Espacio → Reserva | Categoría → Gasto]  
-**Repositorio:** [enlace al repositorio]  
+**Curso:** Desarrollo de Aplicaciones Web (DAB-2201) · TecNM Cancún  
+**Equipo:** Pedro Pablo Pool Ché (`XxZoroxX10`) y Armando Chim Dominguez (`BrokeniGS`)  
+**Dominio:** Tablero → Tarea, adaptado a reportes ciudadanos (pendiente de confirmar con el docente)  
+**Repositorio:** https://github.com/XxZoroxX10/Proyecto-Integrador_ReporteCiudadano_DesarrolloWeb  
 **Docente:** MCC. Iván Márquez Larios (`ijmarquezl`)
-
-> Guía oficial del proyecto: [`GUIA.md`](GUIA.md)
 
 ---
 
 ## 1. ¿Qué resuelve?
 
-[Explica en 3–5 líneas qué problema resuelve el producto y para quién. Sin tecnicismos innecesarios.]
+Los vecinos reportan problemas de su colonia (baches, alumbrado, basura) y les dan seguimiento hasta que se resuelven. Cada **tablero** agrupa los reportes de una zona y cada **tarea** es un reporte con categoría, ubicación y estado.
 
 ## 2. Alcance
 
-- Entidad principal: [nombre]
-- Entidad secundaria: [nombre]
-- Usuario: registro, login y rol `user`/`admin`
-- Interfaz: una SPA con login, lista, formulario y eliminar
-- Fuera de alcance: [lo que decidieron no hacer]
+- Entidad principal: `Tablero` (zona o colonia).
+- Entidad secundaria: `Tarea` (reporte ciudadano), relación 1:N.
+- Usuario: registro, login y rol `user`/`admin` (Hito 2).
+- Interfaz: una SPA con login, lista, formulario y eliminar (Hito 4).
+- Fuera de alcance: subir fotos, mapas, notificaciones y APIs externas.
 
 ## 3. Stack
 
-- Backend: [FastAPI / PHP 8]
-- Base de datos: [SQLite / PostgreSQL]
-- ORM / migraciones: [SQLAlchemy + Alembic / otro]
+- Backend: FastAPI + Pydantic v2
+- Seguridad: bcrypt (hash de contraseñas) + PyJWT (HS256)
+- Base de datos: en memoria (Hitos 1 y 2); SQLite desde el Hito 3
+- ORM / migraciones: SQLAlchemy + Alembic (Hito 3)
 - Frontend: HTML, CSS y JavaScript vanilla
-- Pruebas: [pytest + httpx / Postman + Newman]
+- Pruebas: pytest + TestClient (httpx)
 
 ## 4. Cómo ejecutarlo
-
-### Variables de entorno
-
-Copia `.env.example` a `.env` y completa:
-
-```bash
-DATABASE_URL=sqlite:///proyecto.db
-SECRET_KEY=cambia-esta-clave
-ENTORNO=dev
-```
-
-### Instalación
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate       # En Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-```
-
-### Base de datos
-
-```bash
-alembic upgrade head
-```
-
-### Servidor
-
-```bash
+export JWT_SECRET_KEY="una-clave-larga-y-aleatoria"   # opcional en desarrollo
+export ADMIN_PASSWORD="elige-una-contraseña"           # crea el usuario admin al arrancar
 uvicorn src.main:app --reload --port 8000
 ```
 
 Abre `http://127.0.0.1:8000/docs`.
+
+| Variable | Para qué | Si no se define |
+| :--- | :--- | :--- |
+| `JWT_SECRET_KEY` | Firma de los tokens | Se genera una aleatoria al arrancar (los tokens dejan de servir al reiniciar) |
+| `JWT_EXPIRA_MINUTOS` | Vigencia del token | 30 |
+| `ADMIN_USUARIO` / `ADMIN_PASSWORD` | Administrador inicial | No se crea ningún admin |
+| `BCRYPT_COSTO` | Costo de bcrypt | 12 |
+
+### Estructura
+
+```text
+src/
+├── main.py          # arma la app: routers, manejadores de error y admin inicial
+├── core/            # config, seguridad (bcrypt + JWT) y dependencias (Depends)
+├── models/          # entidades internas: Usuario, Tablero, Tarea
+├── schemas/         # DTOs de entrada y salida (Pydantic)
+├── repositories/    # acceso a datos (en memoria; no importa FastAPI)
+├── services/        # reglas de negocio y de propiedad
+└── routers/         # rutas HTTP: auth, reportes y páginas HTML
+```
 
 ### Pruebas
 
@@ -70,68 +68,57 @@ Abre `http://127.0.0.1:8000/docs`.
 pytest -q
 ```
 
-## 5. Endpoints
+Resultado actual: **18 passed** (8 del contrato del Hito 1 + las 10 del Hito 2).
 
-| Método | Ruta | Qué hace | Auth |
-| :--- | :--- | :--- | :---: |
-| POST | `/api/registro` | Crea un usuario | No |
-| POST | `/api/token` | Login y JWT | No |
-| GET | `/api/[padres]` | Lista los míos; admin ve todos | Sí |
-| POST | `/api/[padres]` | Crea un registro principal | Sí |
-| GET | `/api/[padres]/{id}/[hijos]` | Lista los hijos del padre | Sí |
-| POST | `/api/[padres]/{id}/[hijos]` | Crea un hijo | Sí |
-| GET | `/api/[hijos]/{id}` | Consulta un hijo | Sí |
-| DELETE | `/api/[hijos]/{id}` | Elimina (dueño o admin) | Sí |
-| GET | `/health` | Estado del servicio | No |
+## 5. Endpoints (Hito 2)
 
-> En el Hito 1 se usa un usuario fijo; desde el Hito 2, la columna **Auth** indica token real.
-
-Completa la tabla con tus rutas reales y el ejemplo de solicitud/respuesta.
-
-## 6. Demo
-
-- **URL local:** `http://127.0.0.1:8000`
-- **URL pública (opcional):** [enlace]
-- **Video de respaldo (opcional):** [enlace]
-- **Guion de 5 minutos:** salud → login → crear → listar → eliminar → error controlado → cierre.
-
-## 7. Hitos y etiquetas
-
-| Hito | Fecha | Tag | Estado |
+| Método | Ruta | Acceso | Respuesta |
 | :--- | :--- | :--- | :--- |
-| 1. Contrato y mock | Sesión 10 | `v0.1-hito1` | [ ] |
-| 2. Capas y seguridad | Sesión 20 | `v0.2-hito2` | [ ] |
-| 3. Persistencia y OWASP | Sesión 30 | `v0.3-hito3` | [ ] |
-| 4. Producto | Sesión 40 | `v1.0-final` | [ ] |
+| GET | `/health` | Público | 200 `{"status":"ok"}` |
+| POST | `/api/registro` | Público | 201 `{"id","usuario","rol":"user"}` / 409 / 422 |
+| POST | `/api/token` | Público | 200 `{"access_token","token_type","expires_in"}` / 401 |
+| GET | `/api/perfil` | Con token | 200 / 401 |
+| GET | `/api/tableros` | Con token | 200 `{"tableros":[...]}`: un `user` ve los suyos; un `admin`, todos |
+| POST | `/api/tableros` | Con token | 201 (el dueño es quien lo crea) / 422 |
+| GET | `/api/tableros/{id}/tareas` | Dueño o admin | 200 `{"tareas":[...]}` / 403 / 404 |
+| POST | `/api/tableros/{id}/tareas` | Dueño o admin | 201 / 403 / 404 / 422 |
+| GET | `/api/tareas/{id}` | Dueño o admin | 200 / 403 / 404 |
+| DELETE | `/api/tareas/{id}` | Dueño o admin | 204 / 403 / 404 |
 
-## 8. Decisiones y evidencias
+Sin token o con token inválido → **401** con `WWW-Authenticate: Bearer`; con token pero sin permiso → **403**.  
+Errores con sobre uniforme: `{"error": {"codigo": "...", "mensaje": "..."}}` (`NO_AUTENTICADO`, `SIN_PERMISO`, `RECURSO_NO_ENCONTRADO`, `METODO_NO_PERMITIDO`, `CONFLICTO`, `DATOS_INVALIDOS`).
 
-- Decisiones por hito: [`docs/decisiones.md`](docs/decisiones.md) (plantilla)
-- Propuesta: [`docs/00-propuesta.md`](docs/00-propuesta.md)
-- Checkpoints: usa [`docs/checkpoint.md`](docs/checkpoint.md) y guarda cada uno como `docs/checkpoint-0X.md`.
-- Evidencias: [`docs/evidencias/`](docs/evidencias/)
+Ejemplo:
 
-## 9. Equipo
+```bash
+curl -X POST http://127.0.0.1:8000/api/registro -H "Content-Type: application/json" \
+  -d '{"usuario":"ana","password":"secreta123"}'
+TOKEN=$(curl -s -X POST http://127.0.0.1:8000/api/token -H "Content-Type: application/json" \
+  -d '{"usuario":"ana","password":"secreta123"}' | python -c "import sys,json;print(json.load(sys.stdin)['access_token'])")
+curl -X POST http://127.0.0.1:8000/api/tableros -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" -d '{"nombre":"Colonia Centro"}'
+# 201 {"id":1,"nombre":"Colonia Centro","descripcion":null,"usuario_id":1}
+```
 
-| Integrante | Rol principal | Commits | Contacto |
-| :--- | :--- | :---: | :--- |
-| [Nombre 1] | Backend y datos | [ ] | [ ] |
-| [Nombre 2] | Frontend y calidad | [ ] | [ ] |
+## 6. Hitos y etiquetas
 
-Acuerdo de equipo: [`docs/equipo.md`](docs/equipo.md).
+| Hito | Sesión | Tag | Estado |
+| :--- | :---: | :--- | :--- |
+| 1. Contrato y mock | 10 | `v0.1-hito1` | [x] Código y 8 pruebas |
+| 2. Capas y seguridad | 20 | `v0.2-hito2` | [x] Capas, JWT, roles y 10 pruebas |
+| 3. Persistencia y OWASP | 30 | `v0.3-hito3` | [ ] |
+| 4. Producto | 40 | `v1.0-final` | [ ] |
 
-## 10. IA y autoría
+## 7. Documentos
 
-- [ ] El código fue comprendido y probado por ambos.
-- [ ] Las consultas a IA están documentadas en `docs/decisiones.md`.
-- [ ] No se copió código de otro equipo ni del docente sin citar.
-- [ ] No hay secretos ni datos personales en el repositorio.
+- [Propuesta](docs/propuesta.md)
+- [Acuerdo de equipo](docs/equipo.md)
+- [Decisiones por hito](docs/decisiones.md)
+- [Checkpoint 1](docs/checkpoint-01.md)
 
-## 11. Checklist de entrega
+## 8. IA y autoría
 
-- [ ] `pytest` en verde.
-- [ ] `/docs` y `/health` responden.
-- [ ] README actualizado.
-- [ ] Tag del hito creado y empujado.
-- [ ] `docs/decisiones.md` con la página del hito.
-- [ ] Demo de 5 minutos ensayada.
+- [x] Las consultas a IA están documentadas en `docs/decisiones.md`.
+- [x] La interfaz (`templates/`) proviene de un proyecto previo del equipo y está declarada en `docs/decisiones.md`.
+- [x] No hay secretos ni datos personales en el repositorio.
+
