@@ -1,1 +1,1 @@
-"""Paquete repositories del Sistema de Reporte Ciudadano."""
+"""Paquete repositories: acceso a datos con SQLAlchemy (Hito 3)."""

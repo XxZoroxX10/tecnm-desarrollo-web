@@ -1,49 +1,63 @@
-"""Inyección de dependencias: repositorios, servicios y usuario autenticado.
+"""Inyección de dependencias: sesión de base de datos, repositorios, servicios y usuario autenticado.
 
-Los repositorios se crean UNA vez (lru_cache) y se entregan con Depends. En las
-pruebas se reemplazan con app.dependency_overrides sin tocar ningún endpoint.
+Cada petición recibe UNA sesión (get_db) que comparten sus repositorios y servicios;
+se cierra al terminar. En las pruebas se reemplaza get_db con
+app.dependency_overrides para usar una base temporal, sin tocar ningún endpoint.
 """
-from functools import lru_cache
+from collections.abc import Iterator
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from src.core import security
+from sqlalchemy.orm import Session
+
+from src.core import database, security
 from src.models.entidades import Usuario
-from src.repositories.memoria import RepositorioTableros, RepositorioTareas, RepositorioUsuarios
+from src.repositories.sql import RepositorioTableros, RepositorioTareas, RepositorioUsuarios
 from src.services.auth_service import AuthService
 from src.services.reportes_service import ReportesService
 
 
-# ---------- Repositorios (una sola instancia por proceso) ----------
-@lru_cache
-def get_repo_usuarios() -> RepositorioUsuarios:
-    return RepositorioUsuarios()
+# ---------- Sesión de base de datos (una por petición) ----------
+def get_db() -> Iterator[Session]:
+    db = database.SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
 
 
-@lru_cache
-def get_repo_tableros() -> RepositorioTableros:
-    return RepositorioTableros()
+Db = Annotated[Session, Depends(get_db)]
 
 
-@lru_cache
-def get_repo_tareas() -> RepositorioTareas:
-    return RepositorioTareas()
+# ---------- Repositorios ----------
+def get_repo_usuarios(db: Db) -> RepositorioUsuarios:
+    return RepositorioUsuarios(db)
+
+
+def get_repo_tableros(db: Db) -> RepositorioTableros:
+    return RepositorioTableros(db)
+
+
+def get_repo_tareas(db: Db) -> RepositorioTareas:
+    return RepositorioTareas(db)
 
 
 # ---------- Servicios ----------
 def get_auth_service(
+    db: Db,
     usuarios: Annotated[RepositorioUsuarios, Depends(get_repo_usuarios)],
 ) -> AuthService:
-    return AuthService(usuarios)
+    return AuthService(db, usuarios)
 
 
 def get_reportes_service(
+    db: Db,
     tableros: Annotated[RepositorioTableros, Depends(get_repo_tableros)],
     tareas: Annotated[RepositorioTareas, Depends(get_repo_tareas)],
 ) -> ReportesService:
-    return ReportesService(tableros, tareas)
+    return ReportesService(db, tableros, tareas)
 
 
 # ---------- Seguridad: autenticación (401) y autorización (403) ----------
