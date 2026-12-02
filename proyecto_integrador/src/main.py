@@ -1,22 +1,65 @@
 """Sistema de Reporte Ciudadano · punto de entrada.
 
-Aquí solo se arma la aplicación: routers, manejadores de error y el admin inicial.
-Capas:  routers (HTTP)  ->  services (reglas)  ->  repositories (datos)
+Aquí solo se arma la aplicación: CORS, routers, manejadores de error y el admin inicial.
+Capas:  routers (HTTP)  ->  services (reglas)  ->  repositories (SQLAlchemy)  ->  SQLite
 """
+import logging
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from src.core import config, security
-from src.core.dependencies import get_repo_usuarios
+from src.core import config, database
+from src.repositories.sql import RepositorioUsuarios
 from src.routers import auth, paginas, reportes
+from src.services.auth_service import AuthService
 from src.services.errores import Conflicto, CredencialesInvalidas, ErrorDominio, NoEncontrado, SinPermiso
+
+log = logging.getLogger("reporte_ciudadano")
+
+
+# ==========================================
+# ADMINISTRADOR INICIAL (solo si se configura en el entorno)
+# ==========================================
+
+def crear_admin_inicial() -> None:
+    if not config.ADMIN_PASSWORD:
+        return
+    try:
+        with database.SessionLocal() as db:
+            AuthService(db, RepositorioUsuarios(db)).asegurar_admin(config.ADMIN_USUARIO, config.ADMIN_PASSWORD)
+    except SQLAlchemyError:
+        log.warning("No se pudo crear el admin inicial. ¿Ejecutaste 'alembic upgrade head'?")
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    crear_admin_inicial()
+    yield
+
 
 app = FastAPI(
     title="Sistema de Reporte Ciudadano",
-    version="0.2.0",
+    version="0.3.0",
     description="API para organizar y dar seguimiento a reportes ciudadanos.",
+    lifespan=lifespan,
+)
+
+# ==========================================
+# CORS CON LISTA BLANCA (nunca "*")
+# ==========================================
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=config.CORS_ORIGENES,          # solo los orígenes de la SPA
+    allow_credentials=False,                     # usamos Bearer, no cookies
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
+    max_age=600,
 )
 
 
@@ -30,6 +73,7 @@ CODIGOS = {
     404: "RECURSO_NO_ENCONTRADO",
     405: "METODO_NO_PERMITIDO",
     409: "CONFLICTO",
+    500: "ERROR_INTERNO",
 }
 
 
@@ -65,6 +109,14 @@ async def manejar_error_dominio(request, exc: ErrorDominio):
     return sobre_error(estado, exc.mensaje)
 
 
+@app.exception_handler(Exception)
+async def manejar_error_inesperado(request, exc: Exception):
+    """Cualquier error no previsto: se registra en el servidor, pero al cliente
+    nunca se le envían trazas, SQL ni detalles internos (OWASP)."""
+    log.exception("Error no controlado en %s %s", request.method, request.url.path)
+    return sobre_error(500, "Ocurrió un error interno. Intenta de nuevo más tarde.")
+
+
 # ==========================================
 # RUTAS
 # ==========================================
@@ -78,17 +130,3 @@ app.include_router(paginas.router)
 def health():
     return {"status": "ok"}
 
-
-# ==========================================
-# ADMINISTRADOR INICIAL (solo si se configura en el entorno)
-# ==========================================
-
-def crear_admin_inicial() -> None:
-    if not config.ADMIN_PASSWORD:
-        return
-    repo = get_repo_usuarios()
-    if repo.por_nombre(config.ADMIN_USUARIO) is None:
-        repo.agregar(config.ADMIN_USUARIO, security.hashear_password(config.ADMIN_PASSWORD), rol="admin")
-
-
-crear_admin_inicial()

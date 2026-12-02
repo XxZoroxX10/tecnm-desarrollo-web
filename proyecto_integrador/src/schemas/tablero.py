@@ -14,6 +14,7 @@ class TableroResponse(BaseModel):
     id: int
     nombre: str
     descripcion: str | None
+    total_tareas: int = 0     # se actualiza en la misma transacción que crea/borra tareas
     usuario_id: int
 
 
