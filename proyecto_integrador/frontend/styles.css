@@ -17,6 +17,9 @@
 
 * { box-sizing: border-box; }
 
+/* El atributo hidden debe ganar siempre: sin esto, display:grid/flex lo anula y se ven ambas vistas */
+[hidden] { display: none !important; }
+
 body {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
