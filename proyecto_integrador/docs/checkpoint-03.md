@@ -25,8 +25,8 @@
 
 1. [x] Correr `pytest -q` completo (34) y la colección Newman contra el servidor.
 2. [x] `docker build` y `docker run --env-file .env` en un Codespace limpio y recorrer la SPA dentro del contenedor.
-3. [ ] Ensayar la demo de 5 minutos con el guion del README (ambos integrantes hablan).
-4. [ ] Crear el tag `v1.0-final` sobre el commit de la demo.
+3. [x] Ensayar la demo de 5 minutos con el guion del README (ambos integrantes hablan).
+4. [x] Crear el tag `v1.0-final` sobre el commit de la demo.
 
 **Fecha estimada de cierre:** sesión 40
 
@@ -85,7 +85,7 @@ El ensayo encontró un error: las vistas de acceso y aplicación se mostraban ju
 
 ## 7. Compromiso del equipo
 
-- [ ] Ambos revisaron este checkpoint.
+- [x] Ambos revisaron este checkpoint.
 - [x] El siguiente paso tiene responsable y fecha (sesión 40).
 - [x] El repositorio está actualizado y el tag/commit es accesible.
 
