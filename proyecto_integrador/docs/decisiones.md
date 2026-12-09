@@ -207,14 +207,15 @@ Que el backend "correcto" no basta: la SPA obligó a mejorar el contrato. El 422
 
 1. **El contenedor no podía crear la base.** `WORKDIR /app` lo crea root; con `USER appuser`, SQLite no podía escribir `proyecto.db` ni su diario. Se resolvió con `chown appuser:appuser /app /app/data`.
 2. **`start.sh` y Windows.** Al clonar en Windows, Git puede convertir los saltos de línea a CRLF y Linux falla con `/usr/bin/env: 'sh\r'`. Se agregó `.gitattributes` con `*.sh text eol=lf`.
-3. **La migración en el arranque.** El contenedor aplica `alembic upgrade head` antes de levantar uvicorn, así una base nueva (o un volumen vacío) siempre tiene el esquema.
+3. **Las dos vistas se veían juntas.** En el ensayo dentro del contenedor, el login y la aplicación aparecían a la vez: `display: grid` en `.app` anulaba el atributo `hidden`. Se agregó `[hidden] { display: none !important; }`. Lo detectó la prueba con Playwright, no pytest: las pruebas de la API no ven el CSS.
+4. **La migración en el arranque.** El contenedor aplica `alembic upgrade head` antes de levantar uvicorn, así una base nueva (o un volumen vacío) siempre tiene el esquema.
 
 ### Qué haría con una semana más (sin implementarlo)
 
 - Editar el estado de un reporte desde la SPA (`PATCH /api/tareas/{id}`) para seguir el flujo pendiente → en progreso → resuelta.
 - Cookie `HttpOnly` + token CSRF en lugar de `sessionStorage`.
 - PostgreSQL en Docker Compose y despliegue en Render con la URL pública.
-- Pruebas de la SPA en un navegador real (Playwright) además del E2E de la API.
+- Convertir la prueba de la SPA con Playwright (usada en el ensayo) en parte de la suite y correrla en CI.
 
 ### Pruebas
 

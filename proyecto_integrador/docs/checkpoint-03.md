@@ -18,13 +18,13 @@
 - [x] Flujo E2E de 7 pasos en `tests/test_e2e.py` y colección Newman en `e2e/coleccion_e2e.json`.
 
 **Tag o commit actual:** `v0.3-hito3` + commits del Hito 4 en `main`  
-**Pruebas en verde:** objetivo 34/34 (30 de los Hitos 1–3 ya verificadas; las 4 del Hito 4 se confirman en el ensayo)  
+**Pruebas en verde:** 34/34 (pytest) y 11/11 aserciones Newman contra el contenedor  
 **OpenAPI:** `http://127.0.0.1:8000/docs` al levantar el proyecto
 
 ## 2. Siguiente
 
-1. [ ] Correr `pytest -q` completo (34) y la colección Newman contra el servidor.
-2. [ ] `docker build` y `docker run --env-file .env` en una máquina limpia y recorrer la SPA dentro del contenedor.
+1. [x] Correr `pytest -q` completo (34) y la colección Newman contra el servidor.
+2. [x] `docker build` y `docker run --env-file .env` en un Codespace limpio y recorrer la SPA dentro del contenedor.
 3. [ ] Ensayar la demo de 5 minutos con el guion del README (ambos integrantes hablan).
 4. [ ] Crear el tag `v1.0-final` sobre el commit de la demo.
 
@@ -47,10 +47,36 @@ Riesgo de cierre: si Docker no está disponible en el equipo de la demo, se usa 
 
 ## 5. Evidencia de pruebas
 
+Ensayo en un Codespace limpio (08/12/2026):
+
 ```text
-Hito 3 (verificado): 30 passed
-Hito 4: pytest -q -> se pega aquí el resultado del ensayo (objetivo: 34 passed)
+$ pytest -q
+..................................                                  [100%]
+34 passed in 2.39s
+
+$ docker run -d --name reporte -p 8000:8000 --env-file .env reporte-ciudadano
+$ docker ps --format '{{.Status}}'      -> Up 8 seconds (healthy)
+$ docker exec reporte whoami           -> appuser
+$ curl -s localhost:8000/health        -> {"status":"ok","db":"ok","version":"1.0.0"}
+
+$ npx newman run e2e/coleccion_e2e.json -e e2e/entorno_local.json
+requests 11 · assertions 11 · failed 0
+
+$ node prueba_spa.js   (Playwright contra la SPA dentro del contenedor)
+OK inicio -> acceso:true app:false salir:false
+OK registro + login -> demo_ui · user | aviso: Hola, demo_ui.
+OK crear tablero -> Colonia Centro | tableros: 1
+OK crear reporte -> reportes: 1 | contador: 1 rep.
+CONFIRM: ¿Eliminar el reporte "Bache en avenida principal"? Esta acción no se puede deshacer.
+OK eliminar -> reportes: 0 | contador: 0 rep. | url: http://localhost:8000/
+OK 401 -> 401 No autenticado: la petición no llevó token. La API no sabe quién eres.
+OK 403 -> 403 Sin permiso: la API sabe quién eres (token válido), pero el tablero 1 no es tuyo.
+OK recargar -> app:true (token en sessionStorage)
+OK salir -> acceso:true app:false
+OK 422 -> No se pudo crear la cuenta: revisa los datos (422). • Usuario: ... • Contraseña: ...
 ```
+
+El ensayo encontró un error: las vistas de acceso y aplicación se mostraban juntas porque `display: grid` anulaba el atributo `hidden`. Se corrigió con `[hidden] { display: none !important; }` y se volvió a probar.
 
 ## 6. Preguntas para el docente
 

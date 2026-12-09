@@ -94,6 +94,21 @@ const NOMBRES_CAMPO = {
   titulo: "Título", categoria: "Categoría", ubicacion: "Ubicación", estado: "Estado", texto: "Búsqueda",
 };
 
+// Pydantic responde en inglés; se traducen los mensajes más comunes de validación
+function traducir(mensaje) {
+  const reglas = [
+    [/String should have at least (\d+) characters?/, "debe tener al menos $1 caracteres"],
+    [/String should have at most (\d+) characters?/, "debe tener como máximo $1 caracteres"],
+    [/Field required/, "es obligatorio"],
+    [/Input should be (.+)/, "debe ser una de las opciones válidas"],
+    [/String should match pattern.*/, "tiene un formato no válido"],
+  ];
+  for (const [patron, texto] of reglas) {
+    if (patron.test(mensaje)) return mensaje.replace(patron, texto);
+  }
+  return mensaje;
+}
+
 // Convierte cualquier error en un mensaje comprensible (401, 403, 422, 404, 409, red...)
 function manejarError(error, contexto) {
   if (!(error instanceof ErrorApi)) {
@@ -116,7 +131,7 @@ function manejarError(error, contexto) {
     case 422: {
       const lineas = error.detalles.map((d) => {
         const campo = d.campo.split(".").pop();
-        return `• ${NOMBRES_CAMPO[campo] || campo}: ${d.mensaje}`;
+        return `• ${NOMBRES_CAMPO[campo] || campo}: ${traducir(d.mensaje)}`;
       });
       avisar(`${contexto}: revisa los datos (422).\n${lineas.join("\n")}`);
       break;
